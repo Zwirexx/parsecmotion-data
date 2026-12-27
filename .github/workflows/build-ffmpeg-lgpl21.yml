@@ -1,0 +1,159 @@
+name: Build Minimal LGPL v2.1 FFmpeg (Windows x64)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ffmpeg-win64-lgpl21:
+    runs-on: ubuntu-latest
+    env:
+      FFMPEG_VERSION: "7.1.1"
+      NV_CODEC_HEADERS_VERSION: "12.2.72.0"
+      AMF_VERSION: "1.4.35"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MinGW-w64 cross-toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-mingw-w64-x86-64 \
+            g++-mingw-w64-x86-64 \
+            binutils-mingw-w64-x86-64 \
+            nasm \
+            yasm \
+            pkg-config \
+            xz-utils \
+            make \
+            curl
+
+      - name: Download pinned FFmpeg & MIT GPU header sources
+        run: |
+          mkdir -p /tmp/src /tmp/ffdeps/include/AMF /tmp/out
+          curl -fSL "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+            -o "/tmp/src/ffmpeg-${FFMPEG_VERSION}.tar.xz"
+          curl -fSL "https://github.com/FFmpeg/nv-codec-headers/releases/download/n${NV_CODEC_HEADERS_VERSION}/nv-codec-headers-${NV_CODEC_HEADERS_VERSION}.tar.gz" \
+            -o "/tmp/src/nv-codec-headers-${NV_CODEC_HEADERS_VERSION}.tar.gz"
+          curl -fSL "https://github.com/GPUOpen-LibrariesAndSDKs/AMF/archive/refs/tags/v${AMF_VERSION}.tar.gz" \
+            -o "/tmp/src/AMF-${AMF_VERSION}.tar.gz"
+
+          tar -xf "/tmp/src/ffmpeg-${FFMPEG_VERSION}.tar.xz" -C /tmp/src
+          tar -xf "/tmp/src/nv-codec-headers-${NV_CODEC_HEADERS_VERSION}.tar.gz" -C /tmp/src
+          tar -xf "/tmp/src/AMF-${AMF_VERSION}.tar.gz" -C /tmp/src
+
+          make -C "/tmp/src/nv-codec-headers-${NV_CODEC_HEADERS_VERSION}" PREFIX=/tmp/ffdeps install
+          cp -r "/tmp/src/AMF-${AMF_VERSION}/amf/public/include/." /tmp/ffdeps/include/AMF/
+
+      - name: Configure and compile minimal LGPL v2.1 ffmpeg.exe
+        run: |
+          cd "/tmp/src/ffmpeg-${FFMPEG_VERSION}"
+          export PKG_CONFIG_PATH="/tmp/ffdeps/lib/pkgconfig"
+
+          ./configure \
+            --arch=x86_64 \
+            --target-os=mingw32 \
+            --cross-prefix=x86_64-w64-mingw32- \
+            --pkg-config=pkg-config \
+            --pkg-config-flags=--static \
+            --extra-cflags="-I/tmp/ffdeps/include" \
+            --extra-ldflags="-static -static-libgcc" \
+            --extra-version="parsecmotion-lgpl21" \
+            --disable-everything \
+            --disable-programs \
+            --enable-ffmpeg \
+            --disable-doc \
+            --disable-debug \
+            --disable-autodetect \
+            --enable-static \
+            --disable-shared \
+            --enable-w32threads \
+            --enable-mediafoundation \
+            --enable-ffnvcodec \
+            --enable-nvenc \
+            --enable-amf \
+            --enable-encoder=h264_mf,h264_nvenc,h264_amf,mpeg4 \
+            --enable-decoder=rawvideo,h264,mpeg4 \
+            --enable-parser=h264,mpeg4video \
+            --enable-demuxer=rawvideo,h264,mov,lavfi \
+            --enable-muxer=mp4,null \
+            --enable-protocol=file,pipe \
+            --enable-indev=lavfi \
+            --enable-filter=color,vflip,scale,setparams,noise,format,null \
+            --enable-bsf=extract_extradata,h264_mp4toannexb
+
+          make -j"$(nproc)"
+          x86_64-w64-mingw32-strip ffmpeg.exe
+
+          cp ffmpeg.exe /tmp/out/ffmpeg.exe
+          cp COPYING.LGPLv2.1 /tmp/out/COPYING.LGPLv2.1
+          cp "/tmp/src/ffmpeg-${FFMPEG_VERSION}.tar.xz" "/tmp/out/ffmpeg-${FFMPEG_VERSION}.tar.xz"
+
+      - name: Verify PE imports (no external MinGW DLLs) & generate BUILD_INFO.txt
+        run: |
+          echo "=== DLL Imports ==="
+          x86_64-w64-mingw32-objdump -p /tmp/out/ffmpeg.exe | grep "DLL Name:" | tee /tmp/out/dll_imports.txt
+          if grep -iE "(libgcc|libwinpthread|libstdc)" /tmp/out/dll_imports.txt; then
+            echo "ERROR: Unexpected MinGW runtime DLL dependency!"
+            exit 1
+          fi
+
+          {
+            echo "Parsec Motion Minimal LGPL v2.1 FFmpeg Build"
+            echo "============================================"
+            echo "FFmpeg version : ${FFMPEG_VERSION}"
+            echo "License        : GNU Lesser General Public License v2.1 (LGPL-2.1-or-later)"
+            echo "GPL enabled    : NO"
+            echo "Version3       : NO"
+            echo "Nonfree        : NO"
+            echo "nv-codec-headers (MIT): ${NV_CODEC_HEADERS_VERSION}"
+            echo "AMF headers (MIT)     : ${AMF_VERSION}"
+            echo "Compiler       : $(x86_64-w64-mingw32-gcc --version | head -n 1)"
+            echo ""
+            echo "SHA-256:"
+            (cd /tmp/out && sha256sum ffmpeg.exe "ffmpeg-${FFMPEG_VERSION}.tar.xz")
+            echo ""
+            echo "Windows DLL Imports:"
+            cat /tmp/out/dll_imports.txt
+          } > /tmp/out/BUILD_INFO.txt
+          cat /tmp/out/BUILD_INFO.txt
+          ls -lh /tmp/out/ffmpeg.exe
+
+      - name: Publish Release with binary and LGPL v2.1 Corresponding Source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="ffmpeg-lgpl21-v${FFMPEG_VERSION}"
+          cat > /tmp/out/RELEASE_NOTES.md <<EOF
+          Minimal Windows x64 **FFmpeg ${FFMPEG_VERSION}** build for **Parsec Motion**, compiled strictly under **LGPL v2.1** (no GPL, no nonfree, no LGPLv3/version3, no LCEVC, no OpenH264).
+
+          ### Included Assets
+          - \`ffmpeg.exe\` — Standalone statically linked Windows x64 binary (native Windows system DLLs only; encoders: \`h264_nvenc\`, \`h264_amf\`, \`h264_mf\`, \`mpeg4\`).
+          - \`ffmpeg-${FFMPEG_VERSION}.tar.xz\` — Exact upstream FFmpeg ${FFMPEG_VERSION} Corresponding Source archive (LGPL v2.1).
+          - \`COPYING.LGPLv2.1\` — Full GNU Lesser General Public License v2.1 text.
+          - \`BUILD_INFO.txt\` — Exact build metadata, SHA-256 checksums, and PE DLL import verification.
+
+          ### Build Script
+          Reproducible GitHub Actions workflow: [\`.github/workflows/build-ffmpeg-lgpl21.yml\`](https://github.com/Zwirexx/parsecmotion-data/blob/main/.github/workflows/build-ffmpeg-lgpl21.yml)
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              /tmp/out/ffmpeg.exe \
+              "/tmp/out/ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+              /tmp/out/COPYING.LGPLv2.1 \
+              /tmp/out/BUILD_INFO.txt \
+              --clobber
+            gh release edit "$TAG" --notes-file /tmp/out/RELEASE_NOTES.md
+          else
+            gh release create "$TAG" \
+              /tmp/out/ffmpeg.exe \
+              "/tmp/out/ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+              /tmp/out/COPYING.LGPLv2.1 \
+              /tmp/out/BUILD_INFO.txt \
+              --title "FFmpeg ${FFMPEG_VERSION} Minimal LGPL v2.1 (Windows x64)" \
+              --notes-file /tmp/out/RELEASE_NOTES.md
+          fi
