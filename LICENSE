@@ -1,0 +1,51 @@
+Parsec Motion — Offline Plate-Solving Star Databases
+License & Data Attributions
+====================================================
+
+Files covered:
+  - tetra3_wide.bin
+  - tetra3_narrow.bin
+  - tetra3_deep.bin
+
+1. License (CC BY-SA 3.0 IGO)
+-----------------------------
+These binary star-pattern databases are derivative works generated using
+	etra3rs (https://github.com/ssmichael1/tetra3rs) from the European Space
+Agency (ESA) Gaia Data Release 3 (DR3) catalog, supplemented for the brightest
+stars by the ESA Hipparcos 2 catalog.
+
+In accordance with the ESA Gaia DR3 license terms, these derived database files
+are distributed under the Creative Commons Attribution-ShareAlike 3.0 IGO
+License (CC BY-SA 3.0 IGO):
+
+  https://creativecommons.org/licenses/by-sa/3.0/igo/
+
+You are free to share (copy and redistribute in any medium or format) and adapt
+(remix, transform, and build upon) these database files for any purpose, even
+commercially, provided that you:
+  - Give appropriate credit (including the ESA/Gaia/DPAC and Hipparcos 2
+    attributions below), provide a link to the license, and indicate if changes
+    were made.
+  - Distribute any adapted or derivative databases under the same CC BY-SA 3.0
+    IGO license.
+
+2. Required Attributions
+------------------------
+ESA Gaia DR3:
+  This work has made use of data from the European Space Agency (ESA) mission
+  Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing
+  and Analysis Consortium (DPAC,
+  https://www.cosmos.esa.int/web/gaia/dpac/consortium). Funding for the DPAC
+  has been provided by national institutions, in particular the institutions
+  participating in the Gaia Multilateral Agreement.
+  Credit: ESA/Gaia/DPAC.
+  Reference: Gaia Collaboration et al. (2023), A&A, 674, A1 (Gaia DR3).
+
+ESA Hipparcos 2:
+  This work includes bright-star astrometric data from the Hipparcos 2 catalog
+  (van Leeuwen, 2007, A&A, 474, 653; https://www.cosmos.esa.int/web/hipparcos),
+  provided by ESA.
+
+Database Generator:
+  Generated with tetra3rs (https://github.com/ssmichael1/tetra3rs, MIT License;
+  derivative of tetra3 and cedar-solve under Apache License 2.0).
