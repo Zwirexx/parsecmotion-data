@@ -75,12 +75,12 @@ jobs:
             --enable-ffnvcodec \
             --enable-nvenc \
             --enable-amf \
-            --enable-encoder=h264_mf,h264_nvenc,h264_amf,mpeg4 \
-            --enable-decoder=rawvideo,h264,mpeg4,hevc \
+            --enable-encoder=h264_mf,h264_nvenc,h264_amf,mpeg4,wrapped_avframe \
+            --enable-decoder=rawvideo,h264,mpeg4,hevc,wrapped_avframe \
             --enable-parser=h264,mpeg4video \
             --enable-demuxer=rawvideo,h264,mov,lavfi \
             --enable-muxer=mp4,null \
-            --enable-protocol=file,pipe \
+            --enable-protocol=file,pipe,fd \
             --enable-indev=lavfi \
             --enable-filter=color,vflip,scale,setparams,noise,format,null \
             --enable-bsf=extract_extradata,h264_mp4toannexb
