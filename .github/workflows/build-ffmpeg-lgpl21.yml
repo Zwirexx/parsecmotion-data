@@ -76,7 +76,7 @@ jobs:
             --enable-nvenc \
             --enable-amf \
             --enable-encoder=h264_mf,h264_nvenc,h264_amf,mpeg4 \
-            --enable-decoder=rawvideo,h264,mpeg4,av1 \
+            --enable-decoder=rawvideo,h264,mpeg4,hevc \
             --enable-parser=h264,mpeg4video \
             --enable-demuxer=rawvideo,h264,mov,lavfi \
             --enable-muxer=mp4,null \
