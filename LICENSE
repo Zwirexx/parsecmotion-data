@@ -10,7 +10,7 @@ Files covered:
 1. License (CC BY-SA 3.0 IGO)
 -----------------------------
 These binary star-pattern databases are derivative works generated using
-	etra3rs (https://github.com/ssmichael1/tetra3rs) from the European Space
+`tetra3rs` (https://github.com/ssmichael1/tetra3rs) from the European Space
 Agency (ESA) Gaia Data Release 3 (DR3) catalog, supplemented for the brightest
 stars by the ESA Hipparcos 2 catalog.
 
